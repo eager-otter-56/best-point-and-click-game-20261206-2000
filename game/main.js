@@ -1,0 +1,172 @@
+/* main.js — boot, game loop, state machine, deterministic shots.
+   The game is one lamp-room scene. Click a hotspot to use it; pick an
+   inventory item first to use it on a hotspot. The keeper walks to
+   what you click (a short lerp, never more than half a second), but
+   the answer — the line, the sound, the state change — comes at once.
+   ?shot=cover|oil|signal|end&seed=1 draws one fixed state directly,
+   so screenshots are a single playthrough, deterministic per shot. */
+
+(function () {
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+
+  var state = LighthousePuzzles.freshState();
+  var keeper = LighthouseKeeper.freshKeeper(510, 500);
+  var hoveredId = null;
+
+  var WALK_SPOTS = {
+    lamp: { x: 510, y: 500 },
+    crank: { x: 690, y: 500 },
+    logbook: { x: 600, y: 500 }
+  };
+
+  function setDialogue(line) {
+    var speaker = document.getElementById("speaker");
+    var text = document.getElementById("dialogue-text");
+    if (speaker) { speaker.textContent = line.speaker; }
+    if (text) { text.textContent = line.text; }
+  }
+
+  function playSound(name) {
+    if (!name) { return; }
+    var fn = LighthouseAudio[name];
+    if (typeof fn === "function") { fn(); }
+  }
+
+  function render(t) {
+    LighthouseScene.drawBackground(ctx, state, t);
+    LighthouseKeeper.draw(ctx, keeper, t);
+    LighthouseScene.drawBeam(ctx, state, t);
+    LighthouseScene.drawLogbookPanel(ctx, state);
+    LighthouseHotspots.drawAll(ctx, state, hoveredId, t);
+  }
+
+  function loop(t) {
+    LighthouseKeeper.update(keeper, t);
+    render(t);
+    window.requestAnimationFrame(loop);
+  }
+
+  // Apply one puzzle outcome: line to the band, sound, band refresh.
+  function applyOutcome(outcome) {
+    if (!outcome) { return; }
+    if (outcome.line) { setDialogue(outcome.line); }
+    playSound(outcome.sound);
+    LighthouseInventory.render(state);
+    keeper.holding = state.selectedItem;
+  }
+
+  function onCanvasClick(ev) {
+    var rect = canvas.getBoundingClientRect();
+    var x = (ev.clientX - rect.left) * (canvas.width / rect.width);
+    var y = (ev.clientY - rect.top) * (canvas.height / rect.height);
+
+    var hotspot = LighthouseHotspots.hitAt(x, y);
+    if (hotspot) {
+      var spot = WALK_SPOTS[hotspot.id];
+      if (spot) {
+        LighthouseKeeper.walkTo(keeper, spot.x, spot.y, performance.now());
+      }
+      applyOutcome(LighthousePuzzles.clickHotspot(state, hotspot.id));
+      return;
+    }
+
+    // Clicking the window hails the captain: he answers with a line
+    // that remembers what the keeper has already done.
+    if (x >= 920 && x <= 1260 && y >= 40 && y <= 410) {
+      setDialogue(LighthouseDialogue.captainLine(state));
+      playSound("signalTap");
+      return;
+    }
+
+    LighthouseAudio.click();
+  }
+
+  function onCanvasMove(ev) {
+    var rect = canvas.getBoundingClientRect();
+    var x = (ev.clientX - rect.left) * (canvas.width / rect.width);
+    var y = (ev.clientY - rect.top) * (canvas.height / rect.height);
+    var hotspot = LighthouseHotspots.hitAt(x, y);
+    hoveredId = hotspot ? hotspot.id : null;
+    if (hoveredId) {
+      canvas.classList.add("hover-hotspot");
+    } else {
+      canvas.classList.remove("hover-hotspot");
+    }
+  }
+
+  function onSelectItem(item) {
+    var line = LighthousePuzzles.selectItem(state, item);
+    keeper.holding = state.selectedItem;
+    if (line) { setDialogue(line); }
+    LighthouseAudio.click();
+    LighthouseInventory.render(state);
+  }
+
+  function onKey(ev) {
+    if (ev.key === "Escape" && state.logbookOpen) {
+      state.logbookOpen = false;
+      setDialogue(LighthouseDialogue.line("lookLogbook"));
+      LighthouseInventory.render(state);
+    } else if (ev.key === "1") {
+      onSelectItem("oil");
+    } else if (ev.key === "2") {
+      onSelectItem("card");
+    }
+  }
+
+  // Deterministic shots: one fixed state per shot, same playthrough.
+  function applyShot(shot) {
+    if (shot === "oil") {
+      state.oiled = true;
+      keeper.x = 510; keeper.y = 500;
+      keeper.targetX = 510; keeper.targetY = 500;
+      keeper.holding = "oil";
+      setDialogue(LighthouseDialogue.line("oilDone"));
+    } else if (shot === "signal") {
+      state.oiled = true;
+      state.crankOiled = true;
+      state.crankTurned = true;
+      state.logbookRead = true;
+      state.logbookOpen = true;
+      state.signalReplied = true;
+      state.selectedItem = "card";
+      keeper.x = 550; keeper.y = 500;
+      keeper.targetX = 550; keeper.targetY = 500;
+      keeper.holding = "card";
+      setDialogue(LighthouseDialogue.captainLine(state));
+    } else if (shot === "end") {
+      state.oiled = true;
+      state.crankOiled = true;
+      state.crankTurned = true;
+      state.logbookRead = true;
+      state.signalReplied = true;
+      state.lit = true;
+      keeper.x = 510; keeper.y = 500;
+      keeper.targetX = 510; keeper.targetY = 500;
+      setDialogue(LighthouseDialogue.line("lampLit"));
+    } else {
+      // cover: fresh state, keeper by the lamp, opening line.
+      keeper.x = 510; keeper.y = 500;
+      keeper.targetX = 510; keeper.targetY = 500;
+      setDialogue(LighthouseDialogue.line("intro"));
+    }
+    LighthouseInventory.render(state);
+  }
+
+  function boot() {
+    var params = new URLSearchParams(window.location.search);
+    var shot = params.get("shot") || "cover";
+    applyShot(shot);
+
+    canvas.addEventListener("click", onCanvasClick);
+    canvas.addEventListener("mousemove", onCanvasMove);
+    document.addEventListener("keydown", onKey);
+    LighthouseInventory.bindButtons(onSelectItem);
+
+    render(performance.now());
+    window.requestAnimationFrame(loop);
+  }
+
+  boot();
+})();

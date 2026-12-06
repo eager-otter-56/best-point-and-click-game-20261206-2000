@@ -1,0 +1,131 @@
+/* The Lighthouse Keeper's Night — bands, cursor, type.
+   Page is exactly 1280x720, no scrollbars. The canvas paints the lamp
+   room in the top 560px; the two bands below it are fixed DOM strips so
+   the dialogue and the inventory are readable in every screenshot. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  background: #060d1d;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+#stage {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  margin: 0 auto;
+  background: #0b1e3a;
+}
+
+#game {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  cursor: default;
+}
+
+#game.hover-hotspot { cursor: pointer; }
+
+/* ---- inventory band: always visible, exactly two items ---- */
+#inventory-band {
+  position: absolute;
+  left: 0;
+  top: 560px;
+  width: 1280px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+  background: #101c33;
+  border-top: 3px solid #c98f1b;
+  border-bottom: 2px solid #0a1424;
+  color: #f2e3c0;
+  z-index: 5;
+}
+
+#inventory-band .band-label {
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  color: #ffcf6e;
+  margin-right: 6px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 10px;
+  background: #1a2c4d;
+  border: 2px solid #5b7396;
+  border-radius: 8px;
+  color: #f2e3c0;
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 19px;
+  cursor: pointer;
+}
+
+.item svg { flex: none; }
+
+.item:hover { border-color: #ffcf6e; }
+
+.item.selected {
+  border-color: #ffb52e;
+  background: #4a3410;
+  box-shadow: 0 0 14px rgba(255, 181, 46, 0.75);
+}
+
+.item .item-hint {
+  font-size: 13px;
+  color: #b9c6da;
+}
+
+#objective {
+  margin-left: auto;
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: #ffcf6e;
+  white-space: nowrap;
+}
+
+#objective.done { color: #8fe388; }
+
+/* ---- dialogue band: always visible, speaker label + line ---- */
+#dialogue-band {
+  position: absolute;
+  left: 0;
+  top: 620px;
+  width: 1280px;
+  height: 100px;
+  padding: 10px 22px;
+  background: #0a1424;
+  border-top: 3px solid #c98f1b;
+  color: #f7efdc;
+  z-index: 5;
+}
+
+#speaker {
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #ffcf6e;
+  margin-bottom: 4px;
+}
+
+#dialogue-text {
+  font-size: 23px;
+  line-height: 1.3;
+}
