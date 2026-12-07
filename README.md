@@ -16,8 +16,10 @@ static server). Everything is mouse and keyboard; there are no
 downloads and no network requests.
 
 - **Click a hotspot** to use it. The three hotspots — LENS LAMP,
-  CRANK, LOGBOOK — always show a glowing ring and a label with their
-  current state (DRY / READY, RUSTED / OILED / TURNED).
+  CRANK, LOGBOOK — each carry a soft amber glow, and beneath each
+  one hangs a small brass plaque engraved with its current state
+  (DRY / READY / LIT, RUSTED / OILED / TURNED, READ THE CODE /
+  CODE KNOWN). Hovering brightens the glow and changes the cursor.
 - **Click an inventory item** (Oil Can, Signal Code Card) to pick it
   up, then click a hotspot to use it there. Keys `1` and `2` pick the
   items; `Esc` closes the logbook.
@@ -35,22 +37,27 @@ downloads and no network requests.
 The four shots in `screenshots/` are one playthrough, taken
 deterministically with `?shot=cover|oil|signal|end&seed=1`:
 
-1. `1-cover.png` — the lamp room, the keeper, all three hotspots, the
-   captain's signal, the opening line.
-2. `2-oil.png` — the oil can at the lamp, the oil streak, LENS LAMP
-   now READY.
-3. `3-signal.png` — the logbook open on the code page, the code card
-   selected, the answer flashed back to the ship.
-4. `4-lit.jpg` — the lamp lit, the beam over the sea, the ship past
-   the rocks, 3/3.
+1. `1-cover.png` — the lamp room at nightfall: the keeper in the
+   lamp's warm pool, the Fresnel lens dark, the ship near the rocks,
+   all three brass plaques, the opening line.
+2. `2-oil.png` — a closer framing: the keeper tilting the oil can
+   at the lamp, the oil stream falling, the lens half gold, READY.
+3. `3-signal.png` — the aged logbook open on the code page, the
+   crank turned and glowing, the code card in the keeper's hand,
+   and the captain's reply — he remembers the keeper fed the lamp
+   oil before the crank.
+4. `4-lit.jpg` — the lamp lit, the beam over the sea, the keeper's
+   arm raised, the ship clear past the rocks, 3/3.
 
 ## Files
 
 - `game/index.html` — page skeleton, canvas 1280x720.
 - `game/main.js` — boot, game loop, state machine, `?shot=` handling.
 - `game/scene.js` — lamp room, night sea and ship (canvas vector art).
-- `game/keeper.js` — the keeper, drawn and walked (lerp, two poses).
-- `game/hotspots.js` — hotspot hit-testing, rings and state labels.
+- `game/keeper.js` — the keeper, drawn and walked (lerp, two leg
+  poses, four story poses: idle, pour, card, raise).
+- `game/hotspots.js` — hotspot hit-testing, glow halos and the
+  brass state plaques.
 - `game/dialogue.js` — dialogue lines and the captain's memory.
 - `game/puzzles.js` — the three-puzzle causality as a pure state
   machine (tested by `tests/logic.test.mjs`, run with

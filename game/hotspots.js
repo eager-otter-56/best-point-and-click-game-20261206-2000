@@ -1,19 +1,28 @@
 /* hotspots.js — the three hotspots: lens lamp, rusted crank, logbook.
-   Each one is ALWAYS drawn with a glowing amber ring and a name label
-   that carries its current state (DRY / READY, RUSTED / OILED /
-   TURNED, READ THE CODE / CODE KNOWN), because a still screenshot
-   cannot show a hover. Hover only enlarges the ring and changes the
-   cursor; the hotspot is readable without it. */
+   v2 repaint: the debug-style gold rings and black pill labels are
+   gone. Each hotspot object carries a soft amber glow halo of its
+   own, and beneath it hangs a small BRASS PLAQUE — a dark brass
+   plate with screw heads and engraved-feeling light lettering —
+   that names the object and its current state (DRY / READY / LIT,
+   RUSTED / OILED / TURNED, READ THE CODE / CODE KNOWN). The plaque
+   is furniture in the room, not a UI overlay, but a still screenshot
+   still reads all three hotspots and their states at a glance.
+   Hover only brightens the halo and changes the cursor. */
 
 var LighthouseHotspots = (function () {
 
   // Positions are in canvas pixels (1280x720), scene area y < 560.
-  // labelAnchor keeps the two low labels from colliding: the crank's
-  // label ends at the crank, the logbook's starts at the logbook.
+  // plaque anchors keep the three plates from ever colliding: the
+  // lamp's is centred under its pedestal, the crank's right edge is
+  // pinned, the logbook's left edge is pinned, and the crank's sits
+  // one row lower than its neighbours.
   var HOTSPOTS = [
-    { id: "lamp",    name: "LENS LAMP",    x: 400, y: 205, r: 108, labelAnchor: "center" },
-    { id: "crank",   name: "CRANK",        x: 622, y: 448, r: 52,  labelAnchor: "right" },
-    { id: "logbook", name: "LOGBOOK",      x: 782, y: 452, r: 56,  labelAnchor: "left" }
+    { id: "lamp",    name: "LENS LAMP", x: 400, y: 215, r: 108,
+      plaque: { mode: "center", x: 400, y: 492 } },
+    { id: "crank",   name: "CRANK",     x: 622, y: 448, r: 52,
+      plaque: { mode: "right",  x: 652, y: 522 } },
+    { id: "logbook", name: "LOGBOOK",   x: 782, y: 452, r: 56,
+      plaque: { mode: "left",   x: 738, y: 492 } }
   ];
 
   function stateLabel(state, hotspot) {
@@ -27,9 +36,6 @@ var LighthouseHotspots = (function () {
   }
 
   function labelText(state, hotspot) {
-    if (hotspot.id === "crank" && !state.crankTurned && !state.crankOiled) {
-      return "RUSTED CRANK \u2014 needs oil";
-    }
     return hotspot.name + " \u2014 " + stateLabel(state, hotspot);
   }
 
@@ -41,49 +47,6 @@ var LighthouseHotspots = (function () {
       if (dx * dx + dy * dy <= h.r * h.r) { return h; }
     }
     return null;
-  }
-
-  // Draw ring + label for one hotspot. `hovered` only thickens the ring.
-  function drawOne(ctx, state, hotspot, hovered, t) {
-    var pulse = 0.55 + 0.25 * Math.sin(t / 450 + hotspot.x);
-    var ringR = hotspot.r + (hovered ? 6 : 0);
-    ctx.save();
-    ctx.strokeStyle = "rgba(255, 181, 46, " + pulse.toFixed(3) + ")";
-    ctx.lineWidth = hovered ? 5 : 3;
-    ctx.beginPath();
-    ctx.arc(hotspot.x, hotspot.y, ringR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255, 207, 110, 0.35)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(hotspot.x, hotspot.y, ringR + 7, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Label pill under the ring, anchored so neighbours never collide.
-    var text = labelText(state, hotspot);
-    ctx.font = "bold 19px Verdana, Geneva, sans-serif";
-    var w = ctx.measureText(text).width;
-    var lx;
-    if (hotspot.labelAnchor === "right") {
-      lx = hotspot.x - w - 10;
-    } else if (hotspot.labelAnchor === "left") {
-      lx = hotspot.x;
-    } else {
-      lx = hotspot.x - w / 2 - 10;
-    }
-    var ly = hotspot.y + hotspot.r + 10;
-    if (ly + 30 > 556) { ly = hotspot.y - hotspot.r - 42; }
-    ctx.fillStyle = "rgba(6, 13, 29, 0.88)";
-    ctx.strokeStyle = "#ffb52e";
-    ctx.lineWidth = 1.5;
-    roundRect(ctx, lx, ly, w + 20, 30, 6);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#ffcf6e";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, lx + 10, ly + 16);
-    ctx.restore();
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -98,6 +61,74 @@ var LighthouseHotspots = (function () {
     ctx.lineTo(x, y + r);
     ctx.arcTo(x, y, x + r, y, r);
     ctx.closePath();
+  }
+
+  // Draw halo + brass plaque for one hotspot.
+  function drawOne(ctx, state, hotspot, hovered, t) {
+    var pulse = 0.6 + 0.4 * Math.sin(t / 450 + hotspot.x);
+    ctx.save();
+
+    // The object's own amber glow halo.
+    var haloR = hotspot.r + 30;
+    var haloA = (hovered ? 0.30 : 0.16) * pulse + 0.06;
+    var halo = ctx.createRadialGradient(
+      hotspot.x, hotspot.y, hotspot.r * 0.35,
+      hotspot.x, hotspot.y, haloR);
+    halo.addColorStop(0, "rgba(255, 181, 46, " + haloA.toFixed(3) + ")");
+    halo.addColorStop(1, "rgba(255, 181, 46, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(hotspot.x, hotspot.y, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // The brass plaque: plate, screws, engraved lettering.
+    var text = labelText(state, hotspot);
+    ctx.font = "bold 17px Verdana, Geneva, sans-serif";
+    var tw = ctx.measureText(text).width;
+    var w = tw + 30;
+    var h = 30;
+    var lx;
+    if (hotspot.plaque.mode === "right") {
+      lx = hotspot.plaque.x - w;
+    } else if (hotspot.plaque.mode === "left") {
+      lx = hotspot.plaque.x;
+    } else {
+      lx = hotspot.plaque.x - w / 2;
+    }
+    var ly = hotspot.plaque.y;
+
+    // A short mounting stem from the object toward the plate.
+    ctx.strokeStyle = "rgba(20, 14, 6, 0.8)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(hotspot.plaque.x, ly - 8);
+    ctx.lineTo(hotspot.plaque.x, ly);
+    ctx.stroke();
+
+    var plate = ctx.createLinearGradient(lx, ly, lx, ly + h);
+    plate.addColorStop(0, "#5a4218");
+    plate.addColorStop(0.5, "#3d2c10");
+    plate.addColorStop(1, "#2c2008");
+    ctx.fillStyle = plate;
+    ctx.strokeStyle = hovered ? "#e8b64c" : "#b98c2e";
+    ctx.lineWidth = 2;
+    roundRect(ctx, lx, ly, w, h, 5);
+    ctx.fill();
+    ctx.stroke();
+    // Screw heads.
+    ctx.fillStyle = "#120c04";
+    ctx.beginPath();
+    ctx.arc(lx + 9, ly + h / 2, 2.4, 0, Math.PI * 2);
+    ctx.arc(lx + w - 9, ly + h / 2, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    // Engraved lettering: a dark cut above, the light face below.
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+    ctx.fillText(text, lx + 15, ly + h / 2 - 1);
+    ctx.fillStyle = "#ffe9b0";
+    ctx.fillText(text, lx + 15, ly + h / 2 + 1);
+    ctx.restore();
   }
 
   function drawAll(ctx, state, hoveredId, t) {

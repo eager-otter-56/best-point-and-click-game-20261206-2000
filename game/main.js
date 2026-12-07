@@ -14,6 +14,12 @@
   var keeper = LighthouseKeeper.freshKeeper(510, 500);
   var hoveredId = null;
 
+  // The oil shot uses a closer camera on the scene area only: a
+  // scale about the lamp-room floor line. The dialogue and inventory
+  // bands are DOM and are never scaled; live play never zooms.
+  var shotZoom = false;
+  var ZOOM_S = 1.25, ZOOM_CX = 430, ZOOM_CY = 560;
+
   var WALK_SPOTS = {
     lamp: { x: 510, y: 500 },
     crank: { x: 690, y: 500 },
@@ -34,11 +40,18 @@
   }
 
   function render(t) {
+    ctx.save();
+    if (shotZoom) {
+      ctx.translate(ZOOM_CX, ZOOM_CY);
+      ctx.scale(ZOOM_S, ZOOM_S);
+      ctx.translate(-ZOOM_CX, -ZOOM_CY);
+    }
     LighthouseScene.drawBackground(ctx, state, t);
     LighthouseKeeper.draw(ctx, keeper, t);
     LighthouseScene.drawBeam(ctx, state, t);
     LighthouseScene.drawLogbookPanel(ctx, state);
     LighthouseHotspots.drawAll(ctx, state, hoveredId, t);
+    ctx.restore();
   }
 
   function loop(t) {
@@ -60,6 +73,10 @@
     var rect = canvas.getBoundingClientRect();
     var x = (ev.clientX - rect.left) * (canvas.width / rect.width);
     var y = (ev.clientY - rect.top) * (canvas.height / rect.height);
+    if (shotZoom) {
+      x = ZOOM_CX + (x - ZOOM_CX) / ZOOM_S;
+      y = ZOOM_CY + (y - ZOOM_CY) / ZOOM_S;
+    }
 
     var hotspot = LighthouseHotspots.hitAt(x, y);
     if (hotspot) {
@@ -115,13 +132,25 @@
     }
   }
 
+  function placeKeeper(x, y, facing, poseName, holding) {
+    keeper.x = x; keeper.y = y;
+    keeper.targetX = x; keeper.targetY = y;
+    keeper.facing = facing;
+    keeper.pose = poseName;
+    keeper.holding = holding;
+  }
+
   // Deterministic shots: one fixed state per shot, same playthrough.
+  // v2 repaint: each shot is composed to read differently at
+  // thumbnail size — the keeper's place, pose and the camera differ.
   function applyShot(shot) {
+    shotZoom = false;
     if (shot === "oil") {
+      // Closer framing on lamp + keeper, the can tilted, the oil
+      // stream falling, the lens half gold.
       state.oiled = true;
-      keeper.x = 510; keeper.y = 500;
-      keeper.targetX = 510; keeper.targetY = 500;
-      keeper.holding = "oil";
+      shotZoom = true;
+      placeKeeper(500, 502, -1, "pour", "oil");
       setDialogue(LighthouseDialogue.line("oilDone"));
     } else if (shot === "signal") {
       state.oiled = true;
@@ -131,9 +160,7 @@
       state.logbookOpen = true;
       state.signalReplied = true;
       state.selectedItem = "card";
-      keeper.x = 550; keeper.y = 500;
-      keeper.targetX = 550; keeper.targetY = 500;
-      keeper.holding = "card";
+      placeKeeper(540, 500, 1, "card", "card");
       setDialogue(LighthouseDialogue.captainLine(state));
     } else if (shot === "end") {
       state.oiled = true;
@@ -142,13 +169,12 @@
       state.logbookRead = true;
       state.signalReplied = true;
       state.lit = true;
-      keeper.x = 510; keeper.y = 500;
-      keeper.targetX = 510; keeper.targetY = 500;
+      placeKeeper(505, 502, -1, "raise", null);
       setDialogue(LighthouseDialogue.line("lampLit"));
     } else {
-      // cover: fresh state, keeper by the lamp, opening line.
-      keeper.x = 510; keeper.y = 500;
-      keeper.targetX = 510; keeper.targetY = 500;
+      // cover: fresh state. The keeper stands foreground-left in
+      // the lamp's warm pool, facing the lamp; opening line.
+      placeKeeper(238, 508, 1, "idle", null);
       setDialogue(LighthouseDialogue.line("intro"));
     }
     LighthouseInventory.render(state);

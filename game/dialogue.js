@@ -106,7 +106,7 @@ var LighthouseDialogue = (function () {
     if (state.signalReplied) {
       return {
         speaker: "CAPTAIN (signal):",
-        text: "That is the code! Light her up — we are coming home."
+        text: "You fed her oil before the crank — a keeper who knows the order. Light her up — we are coming home."
       };
     }
     if (state.crankTurned) {
