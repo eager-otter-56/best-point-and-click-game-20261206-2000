@@ -105,7 +105,10 @@ var LighthouseKeeper = (function () {
     ctx.translate(x, y - bob);
     // Local +x always points the way he faces, so the rim light and
     // the working arm are drawn on the same side in every pose.
-    ctx.scale(SCALE * keeper.facing, SCALE);
+    // keeper.scale overrides SCALE for staged shots (the hero cover
+    // brings him closer to the viewer); live play never sets it.
+    var S = keeper.scale || SCALE;
+    ctx.scale(S * keeper.facing, S);
 
     // Shadow.
     ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
@@ -114,7 +117,7 @@ var LighthouseKeeper = (function () {
     ctx.fill();
 
     // Legs: two poses only.
-    ctx.fillStyle = "#1c2436";
+    ctx.fillStyle = "#26334c";
     if (p === 0) {
       ctx.fillRect(-14, -58, 11, 58);
       ctx.fillRect(3, -58, 11, 58);
@@ -135,8 +138,9 @@ var LighthouseKeeper = (function () {
     ctx.fillRect(-16, -4, 15, 5);
     ctx.fillRect(2, -4, 15, 5);
 
-    // Long coat.
-    ctx.fillStyle = "#263650";
+    // Long coat. v3 contrast pass: a lighter steel-navy than v2, so
+    // the coat separates from the navy wall behind him.
+    ctx.fillStyle = "#354e75";
     ctx.beginPath();
     ctx.moveTo(-22, -118);
     ctx.lineTo(22, -118);
@@ -165,7 +169,7 @@ var LighthouseKeeper = (function () {
     }
 
     // Back arm: always down at his side.
-    ctx.fillStyle = "#22314c";
+    ctx.fillStyle = "#2e4470";
     ctx.save();
     ctx.translate(-20, -116);
     ctx.rotate(-0.1);
@@ -189,7 +193,7 @@ var LighthouseKeeper = (function () {
     } else {
       ctx.rotate(0.12);
     }
-    ctx.fillStyle = "#2b3a55";
+    ctx.fillStyle = "#3a5680";
     ctx.fillRect(-5, 0, 11, 46);
     ctx.fillStyle = "#eec39b";
     ctx.beginPath();
@@ -238,7 +242,7 @@ var LighthouseKeeper = (function () {
     ctx.arc(0, -138, 15, 0, Math.PI * 2);
     ctx.fill();
     // Beard.
-    ctx.fillStyle = "#cfc8ba";
+    ctx.fillStyle = "#eae4d4";
     ctx.beginPath();
     ctx.moveTo(-11, -133);
     ctx.quadraticCurveTo(-12, -114, 0, -106);
@@ -271,14 +275,26 @@ var LighthouseKeeper = (function () {
     ctx.fillRect(-16, -144, 32, 3);
 
     // Amber rim light down the facing edge: coat, arm side and cap.
-    ctx.strokeStyle = "rgba(255, 190, 90, 0.85)";
-    ctx.lineWidth = 3;
+    // v3: a soft wide pass under a bright core line, so the cut of
+    // light reads even at contact-sheet thumbnail size.
+    ctx.strokeStyle = "rgba(255, 176, 66, 0.35)";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(23, -114);
+    ctx.lineTo(27, -2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 196, 96, 0.95)";
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(23, -114);
     ctx.lineTo(27, -2);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(0, -143, 16, -0.5, 0.7);
+    ctx.stroke();
+    // A warm edge on the face's lit side too.
+    ctx.beginPath();
+    ctx.arc(0, -138, 15, -0.6, 0.6);
     ctx.stroke();
 
     ctx.restore();

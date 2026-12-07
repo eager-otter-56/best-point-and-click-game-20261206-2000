@@ -34,20 +34,25 @@ downloads and no network requests.
 
 ## Screenshots
 
-The four shots in `screenshots/` are one playthrough, taken
-deterministically with `?shot=cover|oil|signal|end&seed=1`:
+The four shots in `screenshots/` are taken deterministically
+with `?shot=cover|start|oil|signal&seed=1`. The cover is the
+climax; the row behind it walks the story in order:
 
-1. `1-cover.png` — the lamp room at nightfall: the keeper in the
-   lamp's warm pool, the Fresnel lens dark, the ship near the rocks,
-   all three brass plaques, the opening line.
-2. `2-oil.png` — a closer framing: the keeper tilting the oil can
-   at the lamp, the oil stream falling, the lens half gold, READY.
-3. `3-signal.png` — the aged logbook open on the code page, the
+1. `1-cover.png` — the hero moment: the lamp lit, the beam
+   crossing to the window, the ship clear past the rocks with her
+   captain on deck, the keeper large at the lamp with his arm
+   raised, all three brass plaques, 3/3 — and the captain's reply
+   in the dialogue band: he remembers the keeper fed the lamp oil
+   before the crank.
+2. `2-start.png` — the dim beginning: the Fresnel lens dark, the
+   keeper in the lamp's faint pool, the ship near the rocks, the
+   opening line, 0/3.
+3. `3-oil.png` — a closer framing: the keeper tilting the oil can
+   at the lamp, the oil stream falling, the lens half gold, READY,
+   1/3.
+4. `4-signal.jpg` — the aged logbook open on the code page, the
    crank turned and glowing, the code card in the keeper's hand,
-   and the captain's reply — he remembers the keeper fed the lamp
-   oil before the crank.
-4. `4-lit.jpg` — the lamp lit, the beam over the sea, the keeper's
-   arm raised, the ship clear past the rocks, 3/3.
+   the captain on his deck, 2/3.
 
 ## Files
 

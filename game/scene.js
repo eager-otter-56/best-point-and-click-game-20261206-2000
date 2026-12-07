@@ -49,7 +49,16 @@ var LighthouseScene = (function () {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, SCENE_H);
 
-    // Wall planks.
+    // Wall planks, with alternating panel shading so the wall has
+    // depth instead of reading as one flat sheet (v3).
+    for (var px = 0; px < W; px += 120) {
+      if ((px / 120) % 2 === 0) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.10)";
+      } else {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
+      }
+      ctx.fillRect(px, 0, 120, 480);
+    }
     ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
     ctx.lineWidth = 2;
     for (var x = 120; x < W; x += 120) {
@@ -58,6 +67,14 @@ var LighthouseScene = (function () {
       ctx.lineTo(x, 480);
       ctx.stroke();
     }
+
+    // Moonlight spill from the window across the right-hand wall:
+    // a cool wash that fades as it leaves the glass (v3).
+    var spill = ctx.createLinearGradient(920, 0, 560, 0);
+    spill.addColorStop(0, "rgba(168, 198, 240, 0.10)");
+    spill.addColorStop(1, "rgba(168, 198, 240, 0)");
+    ctx.fillStyle = spill;
+    ctx.fillRect(560, 0, 360, 480);
 
     // Ambient warm wash around the lamp, even before it is lit:
     // the room is never quite cold on the lamp side.
@@ -101,6 +118,47 @@ var LighthouseScene = (function () {
 
     ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
     ctx.fillRect(0, 476, W, 5);
+  }
+
+  function drawChart(ctx) {
+    ctx.fillStyle = "#3a2c18";
+    ctx.fillRect(560, 72, 312, 162);
+    ctx.fillStyle = "#d9c491";
+    ctx.fillRect(570, 82, 292, 142);
+    ctx.strokeStyle = "#7a6a45";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(570, 150);
+    ctx.bezierCurveTo(640, 128, 668, 168, 724, 146);
+    ctx.bezierCurveTo(772, 128, 800, 158, 862, 138);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(570, 178);
+    ctx.bezierCurveTo(660, 160, 740, 190, 862, 168);
+    ctx.stroke();
+    // Dashed sailing route.
+    ctx.strokeStyle = "rgba(122, 60, 40, 0.8)";
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(596, 200);
+    ctx.bezierCurveTo(680, 150, 760, 190, 836, 108);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Compass rose.
+    ctx.strokeStyle = "#7a6a45";
+    ctx.beginPath();
+    ctx.arc(824, 116, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(824, 99);
+    ctx.lineTo(824, 133);
+    ctx.moveTo(807, 116);
+    ctx.lineTo(841, 116);
+    ctx.stroke();
+    ctx.fillStyle = "#7a3a2a";
+    ctx.beginPath();
+    ctx.arc(836, 108, 4, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function drawProps(ctx, state) {
@@ -147,44 +205,7 @@ var LighthouseScene = (function () {
     ctx.fillRect(182, 197, 44, 8);
 
     // --- Framed sea chart, wall between lamp and window. ---
-    ctx.fillStyle = "#3a2c18";
-    ctx.fillRect(560, 72, 312, 162);
-    ctx.fillStyle = "#d9c491";
-    ctx.fillRect(570, 82, 292, 142);
-    ctx.strokeStyle = "#7a6a45";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(570, 150);
-    ctx.bezierCurveTo(640, 128, 668, 168, 724, 146);
-    ctx.bezierCurveTo(772, 128, 800, 158, 862, 138);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(570, 178);
-    ctx.bezierCurveTo(660, 160, 740, 190, 862, 168);
-    ctx.stroke();
-    // Dashed sailing route.
-    ctx.strokeStyle = "rgba(122, 60, 40, 0.8)";
-    ctx.setLineDash([6, 5]);
-    ctx.beginPath();
-    ctx.moveTo(596, 200);
-    ctx.bezierCurveTo(680, 150, 760, 190, 836, 108);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // Compass rose.
-    ctx.strokeStyle = "#7a6a45";
-    ctx.beginPath();
-    ctx.arc(824, 116, 15, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(824, 99);
-    ctx.lineTo(824, 133);
-    ctx.moveTo(807, 116);
-    ctx.lineTo(841, 116);
-    ctx.stroke();
-    ctx.fillStyle = "#7a3a2a";
-    ctx.beginPath();
-    ctx.arc(836, 108, 4, 0, Math.PI * 2);
-    ctx.fill();
+    drawChart(ctx);
 
     // --- Rope coil on a peg, low left wall. ---
     ctx.fillStyle = "#241a10";
@@ -317,9 +338,13 @@ var LighthouseScene = (function () {
     ctx.font = "bold 16px Verdana, Geneva, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    var signalText = state.signalReplied
-      ? "ANSWER: \u2014  \u2022  \u2014   \u00b7   LIGHT HER UP"
-      : "SHIP SIGNALS:  \u2022 \u2022 \u2022   \u2014 \u2014 \u2014   \u2022 \u2022 \u2022";
+    // On the hero cover the plate carries the beat after the reply,
+    // not the answer itself: the code is the logbook shot's to show.
+    var signalText = state.heroCover
+      ? "REPLY SENT  \u2014  COMING HOME"
+      : (state.signalReplied
+        ? "ANSWER: \u2014  \u2022  \u2014   \u00b7   LIGHT HER UP"
+        : "SHIP SIGNALS:  \u2022 \u2022 \u2022   \u2014 \u2014 \u2014   \u2022 \u2022 \u2022");
     ctx.fillText(signalText, x0 + 16, panelY + 14);
   }
 
@@ -403,6 +428,54 @@ var LighthouseScene = (function () {
     ctx.beginPath();
     ctx.arc(shipX - 20, shipY - 78, 7, 0, Math.PI * 2);
     ctx.fill();
+
+    // The captain himself, on deck by the foremast with a lantern
+    // raised — the NPC as a figure, not just a name in the dialogue
+    // band (v3). He shows once he is part of the story: his signal
+    // answered, or the lamp lit and his ship safe.
+    if (state.lit || state.signalReplied) {
+      var capX = shipX - 31, capY = shipY; // feet on the deck line
+      // v3.1: drawn ~1.85x up about his feet on the deck, so he
+      // reads as a small figure with a raised lantern, not a dot.
+      ctx.save();
+      ctx.translate(capX, capY);
+      ctx.scale(1.85, 1.85);
+      ctx.translate(-capX, -capY);
+      // Lantern glow first, so the figure stands inside it.
+      var capGlow = ctx.createRadialGradient(
+        capX - 9, capY - 17, 1, capX - 9, capY - 17, 16);
+      capGlow.addColorStop(0, "rgba(255, 207, 110, 0.6)");
+      capGlow.addColorStop(1, "rgba(255, 207, 110, 0)");
+      ctx.fillStyle = capGlow;
+      ctx.beginPath();
+      ctx.arc(capX - 9, capY - 17, 16, 0, Math.PI * 2);
+      ctx.fill();
+      // Coat and legs, a dark figure cut by lantern light.
+      ctx.fillStyle = "#131c2e";
+      ctx.fillRect(capX - 3, capY - 13, 6, 13);
+      // Head with a pale face.
+      ctx.fillStyle = "#eec39b";
+      ctx.beginPath();
+      ctx.arc(capX, capY - 16, 3, 0, Math.PI * 2);
+      ctx.fill();
+      // Cap.
+      ctx.fillStyle = "#0a0f1c";
+      ctx.fillRect(capX - 3.5, capY - 19.5, 7, 2.5);
+      // Raised arm toward the lantern.
+      ctx.strokeStyle = "#131c2e";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(capX - 1, capY - 12);
+      ctx.lineTo(capX - 8, capY - 16);
+      ctx.stroke();
+      // The lantern in his hand.
+      ctx.fillStyle = "#ffd76a";
+      ctx.fillRect(capX - 10.5, capY - 19, 3.5, 4.5);
+      ctx.strokeStyle = "#8a6d2f";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(capX - 10.5, capY - 19, 3.5, 4.5);
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -664,6 +737,15 @@ var LighthouseScene = (function () {
     ctx.lineTo(cx + 60, cy + 80);
     ctx.closePath();
     ctx.fill();
+
+    // v3.1: the beam bleaches the sea chart it crosses. Redraw the
+    // chart at partial alpha over the beam so its paper tone and
+    // lines survive — the wash eases by roughly a third while the
+    // beam itself stays strong.
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+    drawChart(ctx);
+    ctx.restore();
   }
 
   function drawLogbookPanel(ctx, state) {

@@ -3,8 +3,8 @@
    inventory item first to use it on a hotspot. The keeper walks to
    what you click (a short lerp, never more than half a second), but
    the answer — the line, the sound, the state change — comes at once.
-   ?shot=cover|oil|signal|end&seed=1 draws one fixed state directly,
-   so screenshots are a single playthrough, deterministic per shot. */
+   ?shot=cover|start|oil|signal|end&seed=1 draws one fixed state
+   directly, so screenshots are deterministic per shot. */
 
 (function () {
   var canvas = document.getElementById("game");
@@ -17,8 +17,10 @@
   // The oil shot uses a closer camera on the scene area only: a
   // scale about the lamp-room floor line. The dialogue and inventory
   // bands are DOM and are never scaled; live play never zooms.
+  // v3: 1.15 instead of 1.25, so the lamp's finial stays in frame
+  // and the ship is not cut off at the right edge.
   var shotZoom = false;
-  var ZOOM_S = 1.25, ZOOM_CX = 430, ZOOM_CY = 560;
+  var ZOOM_S = 1.15, ZOOM_CX = 430, ZOOM_CY = 560;
 
   var WALK_SPOTS = {
     lamp: { x: 510, y: 500 },
@@ -132,17 +134,22 @@
     }
   }
 
-  function placeKeeper(x, y, facing, poseName, holding) {
+  function placeKeeper(x, y, facing, poseName, holding, scale) {
     keeper.x = x; keeper.y = y;
     keeper.targetX = x; keeper.targetY = y;
     keeper.facing = facing;
     keeper.pose = poseName;
     keeper.holding = holding;
+    keeper.scale = scale || null;
   }
 
   // Deterministic shots: one fixed state per shot, same playthrough.
   // v2 repaint: each shot is composed to read differently at
   // thumbnail size — the keeper's place, pose and the camera differ.
+  // v3 re-stage: the COVER is the lit hero moment (the climax sells
+  // the game on the contact sheet), and the row behind it walks the
+  // story in order: start (0/3), oil (1/3), signal (2/3). The
+  // objective counters keep the progression legible.
   function applyShot(shot) {
     shotZoom = false;
     if (shot === "oil") {
@@ -171,11 +178,26 @@
       state.lit = true;
       placeKeeper(505, 502, -1, "raise", null);
       setDialogue(LighthouseDialogue.line("lampLit"));
-    } else {
-      // cover: fresh state. The keeper stands foreground-left in
-      // the lamp's warm pool, facing the lamp; opening line.
+    } else if (shot === "start") {
+      // The dim beginning: fresh state, the keeper foreground-left
+      // in the lamp's faint pool, facing the lamp; opening line.
       placeKeeper(238, 508, 1, "idle", null);
       setDialogue(LighthouseDialogue.line("intro"));
+    } else {
+      // cover (v3 hero): the lamp LIT, the beam crossing to the
+      // window, the ship past the rocks with her captain on deck.
+      // The keeper stands at the lamp, brought close to the viewer
+      // (scale 1.8, about 40% of the frame height), arm raised; the
+      // captain's memory line runs in the dialogue band.
+      state.oiled = true;
+      state.crankOiled = true;
+      state.crankTurned = true;
+      state.logbookRead = true;
+      state.signalReplied = true;
+      state.lit = true;
+      state.heroCover = true;
+      placeKeeper(532, 524, -1, "raise", null, 1.8);
+      setDialogue(LighthouseDialogue.captainLine(state));
     }
     LighthouseInventory.render(state);
   }

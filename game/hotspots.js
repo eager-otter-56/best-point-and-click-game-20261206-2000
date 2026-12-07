@@ -1,28 +1,30 @@
 /* hotspots.js — the three hotspots: lens lamp, rusted crank, logbook.
    v2 repaint: the debug-style gold rings and black pill labels are
    gone. Each hotspot object carries a soft amber glow halo of its
-   own, and beneath it hangs a small BRASS PLAQUE — a dark brass
-   plate with screw heads and engraved-feeling light lettering —
-   that names the object and its current state (DRY / READY / LIT,
-   RUSTED / OILED / TURNED, READ THE CODE / CODE KNOWN). The plaque
-   is furniture in the room, not a UI overlay, but a still screenshot
-   still reads all three hotspots and their states at a glance.
+   own, and a small BRASS PLAQUE — a dark brass plate with screw
+   heads and engraved-feeling light lettering — that names the
+   object and its current state (DRY / READY / LIT, RUSTED / OILED /
+   TURNED, READ THE CODE / CODE KNOWN).
+   v3: the plaques no longer sit in a row on the floorboards. Each
+   is mounted ON its object: the lamp's is screwed to the front of
+   the pedestal, the logbook's hangs on the front of the desk, and
+   the crank's stands on a short post at the wheel's base. The text
+   is shortened (LAMP / CRANK / LOG) so the plates stay small.
    Hover only brightens the halo and changes the cursor. */
 
 var LighthouseHotspots = (function () {
 
   // Positions are in canvas pixels (1280x720), scene area y < 560.
-  // plaque anchors keep the three plates from ever colliding: the
-  // lamp's is centred under its pedestal, the crank's right edge is
-  // pinned, the logbook's left edge is pinned, and the crank's sits
-  // one row lower than its neighbours.
+  // plaque.stemFrom is the y the mounting stem starts from (the
+  // object the plate belongs to); lamp and logbook plates sit flush
+  // on their furniture, so their stems are invisible.
   var HOTSPOTS = [
-    { id: "lamp",    name: "LENS LAMP", x: 400, y: 215, r: 108,
-      plaque: { mode: "center", x: 400, y: 492 } },
-    { id: "crank",   name: "CRANK",     x: 622, y: 448, r: 52,
-      plaque: { mode: "right",  x: 652, y: 522 } },
-    { id: "logbook", name: "LOGBOOK",   x: 782, y: 452, r: 56,
-      plaque: { mode: "left",   x: 738, y: 492 } }
+    { id: "lamp",    name: "LAMP",   x: 400, y: 215, r: 108,
+      plaque: { mode: "center", x: 400, y: 418, stemFrom: 418 } },
+    { id: "crank",   name: "CRANK",  x: 622, y: 448, r: 52,
+      plaque: { mode: "center", x: 622, y: 520, stemFrom: 484 } },
+    { id: "logbook", name: "LOG",    x: 782, y: 452, r: 56,
+      plaque: { mode: "center", x: 790, y: 486, stemFrom: 482 } }
   ];
 
   function stateLabel(state, hotspot) {
@@ -97,11 +99,12 @@ var LighthouseHotspots = (function () {
     }
     var ly = hotspot.plaque.y;
 
-    // A short mounting stem from the object toward the plate.
+    // The mounting stem: from the object down to its plate (the
+    // crank's plate stands on a post at the wheel's base).
     ctx.strokeStyle = "rgba(20, 14, 6, 0.8)";
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(hotspot.plaque.x, ly - 8);
+    ctx.moveTo(hotspot.plaque.x, hotspot.plaque.stemFrom);
     ctx.lineTo(hotspot.plaque.x, ly);
     ctx.stroke();
 
